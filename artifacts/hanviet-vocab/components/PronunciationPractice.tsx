@@ -253,7 +253,9 @@ export default function PronunciationPractice({ hanzi, pinyin }: Props) {
           : Haptics.NotificationFeedbackType.Warning
       );
     } catch (err) {
-      setErrorMsg("Lỗi chấm điểm. Kiểm tra kết nối và thử lại.");
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("[PronunciationPractice] score error:", msg);
+      setErrorMsg(`Lỗi: ${msg}`);
       setStatus("error");
     }
   };
