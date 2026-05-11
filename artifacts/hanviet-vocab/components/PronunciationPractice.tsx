@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Audio } from "expo-av";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import * as Haptics from "expo-haptics";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -224,9 +224,21 @@ export default function PronunciationPractice({ hanzi, pinyin }: Props) {
           reader.readAsDataURL(blob);
         });
       } else {
-        audioBase64 = await FileSystem.readAsStringAsync(uri, {
-          encoding: "base64",
-        });
+        try {
+          audioBase64 = await FileSystem.readAsStringAsync(uri, {
+            encoding: FileSystem.EncodingType.Base64,
+          });
+        } catch (fsErr) {
+          setErrorMsg("Không đọc được file âm thanh. Thử ghi âm lại.");
+          setStatus("error");
+          return;
+        }
+      }
+
+      if (!audioBase64 || audioBase64.length < 100) {
+        setErrorMsg("File âm thanh bị trống hoặc quá ngắn. Thử ghi âm lại.");
+        setStatus("error");
+        return;
       }
 
       const res = await scorePronunciation.mutateAsync({
@@ -240,7 +252,7 @@ export default function PronunciationPractice({ hanzi, pinyin }: Props) {
           ? Haptics.NotificationFeedbackType.Success
           : Haptics.NotificationFeedbackType.Warning
       );
-    } catch {
+    } catch (err) {
       setErrorMsg("Lỗi chấm điểm. Kiểm tra kết nối và thử lại.");
       setStatus("error");
     }
