@@ -9,6 +9,7 @@ import {
 import Animated, {
   useAnimatedProps,
   useSharedValue,
+  makeMutable,
   withDelay,
   withTiming,
   Easing,
@@ -90,19 +91,13 @@ interface CharPanelProps {
 }
 
 function CharPanel({ data, playing, revealed, onDone, strokeColor, outlineColor }: CharPanelProps) {
-  const progresses = useRef<SharedValue<number>[]>([]);
+  const sharedValsRef = useRef<SharedValue<number>[]>([]);
 
-  // Initialise shared values once per mount
-  if (progresses.current.length !== data.strokes.length) {
-    progresses.current = data.strokes.map(() => ({
-      value: revealed ? 1 : 0,
-    } as SharedValue<number>));
+  if (sharedValsRef.current.length !== data.strokes.length) {
+    sharedValsRef.current = data.strokes.map(() => makeMutable(0));
   }
 
-  // We use a separate hook-safe initialiser
-  const sharedVals = useRef(
-    data.strokes.map(() => useSharedValue(0)) // eslint-disable-line react-hooks/rules-of-hooks
-  ).current;
+  const sharedVals = sharedValsRef.current;
 
   useEffect(() => {
     if (revealed) {

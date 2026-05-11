@@ -58,6 +58,6 @@
   "dependencies": {
     "@babel/runtime": "^7.29.2",
     "expo-av": "^16.0.8",
-    "expo-file-system": "^55.0.19"
+    "expo-file-system": "~19.0.22"
   }
 }
