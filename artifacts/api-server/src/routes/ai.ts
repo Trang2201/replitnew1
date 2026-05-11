@@ -126,15 +126,30 @@ Quy tắc:
 });
 
 router.post("/ai/score-pronunciation", async (req, res) => {
+  req.log.info(
+    {
+      bodyKeys: Object.keys(req.body ?? {}),
+      hasAudio: !!req.body?.audioBase64,
+      audioLen: typeof req.body?.audioBase64 === "string" ? req.body.audioBase64.length : -1,
+      mimeType: req.body?.mimeType,
+      expectedHanzi: req.body?.expectedHanzi,
+      expectedPinyin: req.body?.expectedPinyin,
+      contentType: req.headers["content-type"],
+    },
+    "score-pronunciation raw body"
+  );
+
   const parseResult = ScorePronunciationBody.safeParse(req.body);
   if (!parseResult.success) {
-    res.status(400).json({ error: "Invalid request body" });
+    req.log.warn({ errors: parseResult.error.errors }, "score-pronunciation zod validation failed");
+    res.status(400).json({ error: "Invalid request body", details: parseResult.error.errors });
     return;
   }
 
   const { audioBase64, mimeType, expectedHanzi, expectedPinyin } = parseResult.data;
 
   if (!audioBase64 || audioBase64.length < 100) {
+    req.log.warn({ audioLen: audioBase64.length }, "score-pronunciation audio too short");
     res.status(400).json({ error: "Dữ liệu âm thanh không hợp lệ" });
     return;
   }
