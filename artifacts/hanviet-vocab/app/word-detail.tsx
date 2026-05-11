@@ -15,6 +15,7 @@ import { useColors } from "@/hooks/useColors";
 import { useVocabulary } from "@/context/VocabularyContext";
 import StrokeAnimator from "@/components/StrokeAnimator";
 import PronunciationPractice from "@/components/PronunciationPractice";
+import ExampleCard from "@/components/ExampleCard";
 
 const HSK_COLORS: Record<number, string> = {
   1: "#22C55E", 2: "#84CC16", 3: "#EAB308", 4: "#F97316",
@@ -154,14 +155,7 @@ export default function WordDetailScreen() {
       <Animated.View entering={FadeInDown.duration(300).delay(200)}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Câu ví dụ</Text>
         {word.examples.map((ex, i) => (
-          <View
-            key={i}
-            style={[styles.exampleCard, { backgroundColor: colors.card, borderColor: colors.border, borderLeftColor: colors.primary }]}
-          >
-            <Text style={[styles.exChinese, { color: colors.text }]}>{ex.chinese}</Text>
-            <Text style={[styles.exPinyin, { color: colors.mutedForeground }]}>{ex.pinyin}</Text>
-            <Text style={[styles.exVietnamese, { color: colors.primary }]}>{ex.vietnamese}</Text>
-          </View>
+          <ExampleCard key={i} example={ex} index={i} />
         ))}
       </Animated.View>
 
@@ -285,17 +279,6 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     overflow: "hidden",
   },
-  exampleCard: {
-    borderRadius: 14,
-    borderWidth: 1,
-    borderLeftWidth: 4,
-    padding: 14,
-    marginBottom: 10,
-    gap: 4,
-  },
-  exChinese: { fontSize: 18, fontWeight: "700" },
-  exPinyin: { fontSize: 13 },
-  exVietnamese: { fontSize: 14, fontWeight: "600", marginTop: 4 },
   similarCard: {
     flexDirection: "row",
     borderRadius: 14,
