@@ -23,7 +23,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { useScorePronunciation } from "@workspace/api-client-react";
+import { useScorePronunciation, useTextToSpeechTTS } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 
 type Status = "idle" | "recording" | "processing" | "result" | "error";
@@ -84,10 +84,14 @@ export default function PronunciationPractice({ hanzi, pinyin }: Props) {
   const [result, setResult] = useState<PronunciationResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(MAX_SECONDS);
+  const [ttsLoading, setTtsLoading] = useState(false);
+  const [ttsPlaying, setTtsPlaying] = useState(false);
   const recordingRef = useRef<Audio.Recording | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const soundRef = useRef<Audio.Sound | null>(null);
 
   const scorePronunciation = useScorePronunciation();
+  const tts = useTextToSpeechTTS();
 
   const micScale = useSharedValue(1);
   const bar1 = useSharedValue(0.3);
@@ -139,6 +143,54 @@ export default function PronunciationPractice({ hanzi, pinyin }: Props) {
 
   const clearTimer = () => {
     if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+  };
+
+  const unloadSound = async () => {
+    if (soundRef.current) {
+      try { await soundRef.current.unloadAsync(); } catch {}
+      soundRef.current = null;
+    }
+  };
+
+  const playTTSSample = async () => {
+    if (ttsLoading || ttsPlaying) return;
+    setTtsLoading(true);
+    try {
+      await unloadSound();
+      const { audioBase64 } = await tts.mutateAsync({ data: { hanzi } });
+
+      let uri: string;
+      if (Platform.OS === "web") {
+        uri = `data:audio/mpeg;base64,${audioBase64}`;
+      } else {
+        const tmpPath = FileSystem.cacheDirectory + `tts_${Date.now()}.mp3`;
+        await FileSystem.writeAsStringAsync(tmpPath, audioBase64, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+        uri = tmpPath;
+      }
+
+      await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
+      const { sound } = await Audio.Sound.createAsync(
+        { uri },
+        { shouldPlay: true, volume: 1.0 }
+      );
+      soundRef.current = sound;
+      setTtsLoading(false);
+      setTtsPlaying(true);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
+      sound.setOnPlaybackStatusUpdate((s) => {
+        if ("didJustFinish" in s && s.didJustFinish) {
+          setTtsPlaying(false);
+          unloadSound();
+        }
+      });
+    } catch (err) {
+      console.error("[TTS] error:", err);
+      setTtsLoading(false);
+      setTtsPlaying(false);
+    }
   };
 
   const startRecording = async () => {
@@ -273,7 +325,7 @@ export default function PronunciationPractice({ hanzi, pinyin }: Props) {
     setSecondsLeft(MAX_SECONDS);
   };
 
-  useEffect(() => () => { clearTimer(); }, []);
+  useEffect(() => () => { clearTimer(); unloadSound(); }, []);
 
   const gradeColor = result ? (GRADE_COLORS[result.grade] ?? colors.primary) : colors.primary;
 
@@ -289,6 +341,32 @@ export default function PronunciationPractice({ hanzi, pinyin }: Props) {
         <Text style={[styles.promptHanzi, { color: colors.text }]}>{hanzi}</Text>
         <Text style={[styles.promptPinyin, { color: colors.mutedForeground }]}>{pinyin}</Text>
         <Text style={[styles.promptHint, { color: colors.mutedForeground }]}>Đọc to câu trên</Text>
+        <Pressable
+          style={[
+            styles.ttsBtn,
+            {
+              backgroundColor: ttsPlaying
+                ? `${colors.primary}20`
+                : `${colors.primary}15`,
+              borderColor: `${colors.primary}50`,
+            },
+          ]}
+          onPress={playTTSSample}
+          disabled={ttsLoading || ttsPlaying}
+        >
+          {ttsLoading ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <Ionicons
+              name={ttsPlaying ? "volume-high" : "volume-medium-outline"}
+              size={16}
+              color={colors.primary}
+            />
+          )}
+          <Text style={[styles.ttsBtnText, { color: colors.primary }]}>
+            {ttsLoading ? "Đang tạo..." : ttsPlaying ? "Đang phát..." : "Nghe mẫu"}
+          </Text>
+        </Pressable>
       </View>
 
       {/* IDLE */}
@@ -413,6 +491,17 @@ const styles = StyleSheet.create({
   promptHanzi: { fontSize: 36, fontWeight: "800", letterSpacing: 3 },
   promptPinyin: { fontSize: 16, fontWeight: "500" },
   promptHint: { fontSize: 12, marginTop: 4 },
+  ttsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  ttsBtnText: { fontSize: 13, fontWeight: "600" },
   center: { alignItems: "center", paddingVertical: 12, gap: 12 },
   micBtn: {
     width: 72,

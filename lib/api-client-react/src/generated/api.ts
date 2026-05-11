@@ -112,6 +112,91 @@ export function useHealthCheck<
 }
 
 /**
+ * @summary Generate Chinese pronunciation audio using AI TTS
+ */
+export const getTextToSpeechTTSUrl = () => {
+  return `/api/ai/tts`;
+};
+
+export const textToSpeechTTS = async (
+  tTSBody: TTSBody,
+  options?: RequestInit,
+): Promise<TTSResponse> => {
+  return customFetch<TTSResponse>(getTextToSpeechTTSUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(tTSBody),
+  });
+};
+
+export const getTextToSpeechTTSMutationOptions = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof textToSpeechTTS>>,
+    TError,
+    { data: BodyType<TTSBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof textToSpeechTTS>>,
+  TError,
+  { data: BodyType<TTSBody> },
+  TContext
+> => {
+  const mutationKey = ["textToSpeechTTS"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof textToSpeechTTS>>,
+    { data: BodyType<TTSBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+    return textToSpeechTTS(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type TextToSpeechTTSMutationResult = NonNullable<
+  Awaited<ReturnType<typeof textToSpeechTTS>>
+>;
+export type TextToSpeechTTSMutationBody = BodyType<TTSBody>;
+export type TextToSpeechTTSMutationError = ErrorType<ApiError>;
+
+/**
+ * @summary Generate Chinese pronunciation audio using AI TTS
+ */
+export const useTextToSpeechTTS = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof textToSpeechTTS>>,
+    TError,
+    { data: BodyType<TTSBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof textToSpeechTTS>>,
+  TError,
+  { data: BodyType<TTSBody> },
+  TContext
+> => {
+  return useMutation(getTextToSpeechTTSMutationOptions(options));
+};
+
+/**
  * @summary Score Chinese pronunciation from audio recording
  */
 export const getScorePronunciationUrl = () => {

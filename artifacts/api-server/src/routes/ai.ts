@@ -1,9 +1,29 @@
 import { Router } from "express";
 import { openai } from "@workspace/integrations-openai-ai-server";
-import { ensureCompatibleFormat, speechToText } from "@workspace/integrations-openai-ai-server/audio";
-import { AnalyzeImageBody, AnalyzeTextBody, ScorePronunciationBody } from "@workspace/api-zod";
+import { ensureCompatibleFormat, speechToText, textToSpeech } from "@workspace/integrations-openai-ai-server/audio";
+import { AnalyzeImageBody, AnalyzeTextBody, ScorePronunciationBody, TTSBody } from "@workspace/api-zod";
 
 const router = Router();
+
+router.post("/ai/tts", async (req, res) => {
+  const parseResult = TTSBody.safeParse(req.body);
+  if (!parseResult.success) {
+    res.status(400).json({ error: "Invalid request body" });
+    return;
+  }
+
+  const { hanzi } = parseResult.data;
+  req.log.info({ hanzi }, "tts requested");
+
+  try {
+    const audioBuffer = await textToSpeech(hanzi, "alloy", "mp3");
+    const audioBase64 = audioBuffer.toString("base64");
+    res.json({ audioBase64, mimeType: "audio/mpeg" });
+  } catch (err) {
+    req.log?.error({ err }, "TTS failed");
+    res.status(500).json({ error: "Lỗi tạo âm thanh mẫu" });
+  }
+});
 
 router.post("/ai/analyze-image", async (req, res) => {
   const parseResult = AnalyzeImageBody.safeParse(req.body);

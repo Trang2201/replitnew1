@@ -16,6 +16,18 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * @summary Generate Chinese pronunciation audio using AI TTS
+ */
+export const TTSBody = zod.object({
+  hanzi: zod.string().describe("Chinese text to synthesize"),
+});
+
+export const TTSResponse = zod.object({
+  audioBase64: zod.string().describe("Base64-encoded MP3 audio"),
+  mimeType: zod.string().describe("Audio MIME type (audio/mpeg)"),
+});
+
+/**
  * @summary Score Chinese pronunciation from audio recording
  */
 export const ScorePronunciationBody = zod.object({

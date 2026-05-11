@@ -26,6 +26,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /ai/tts:
+    post:
+      operationId: textToSpeechTTS
+      tags: [ai]
+      summary: Generate Chinese pronunciation audio using AI TTS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TTSBody"
+      responses:
+        "200":
+          description: Base64-encoded audio
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TTSResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /ai/score-pronunciation:
     post:
       operationId: scorePronunciation
@@ -125,6 +155,26 @@ components:
           type: string
       required:
         - status
+    TTSBody:
+      type: object
+      properties:
+        hanzi:
+          type: string
+          description: Chinese text to synthesize
+      required:
+        - hanzi
+    TTSResponse:
+      type: object
+      properties:
+        audioBase64:
+          type: string
+          description: Base64-encoded MP3 audio
+        mimeType:
+          type: string
+          description: Audio MIME type (audio/mpeg)
+      required:
+        - audioBase64
+        - mimeType
     ScorePronunciationBody:
       type: object
       properties:
