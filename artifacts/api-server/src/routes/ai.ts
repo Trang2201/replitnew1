@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { openai } from "@workspace/integrations-openai-ai-server";
+import { ensureCompatibleFormat, speechToText } from "@workspace/integrations-openai-ai-server/audio";
 import { AnalyzeImageBody, AnalyzeTextBody, ScorePronunciationBody } from "@workspace/api-zod";
 
 const router = Router();
@@ -141,17 +142,12 @@ router.post("/ai/score-pronunciation", async (req, res) => {
   req.log.info({ audioLen: audioBase64.length, expectedHanzi }, "score-pronunciation received");
 
   try {
-    const buffer = Buffer.from(audioBase64, "base64");
-    const ext = mimeType.includes("webm") ? "webm" : mimeType.includes("wav") ? "wav" : mimeType.includes("ogg") ? "ogg" : "m4a";
-    const audioFile = new File([buffer], `audio.${ext}`, { type: mimeType });
+    const rawBuffer = Buffer.from(audioBase64, "base64");
+    const { buffer, format } = await ensureCompatibleFormat(rawBuffer);
 
-    const transcription = await openai.audio.transcriptions.create({
-      model: "whisper-1",
-      file: audioFile,
-      language: "zh",
-    });
+    req.log.info({ originalMime: mimeType, convertedFormat: format, bufLen: buffer.length }, "audio converted");
 
-    const transcribedText = transcription.text.trim();
+    const transcribedText = (await speechToText(buffer, format)).trim();
 
     req.log.info({ transcribedText, expectedHanzi }, "whisper transcription done");
 
