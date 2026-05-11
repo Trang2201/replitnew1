@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "auWVZJeTei_ncfJn-h33_"
+uri = "file://artifacts/hanviet-vocab/assets/images/icon.png"
+type = "image"
+title = "generated_image"

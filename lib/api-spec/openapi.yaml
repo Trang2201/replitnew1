@@ -1,0 +1,290 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: ai
+    description: AI image analysis and vocabulary generation
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /ai/score-pronunciation:
+    post:
+      operationId: scorePronunciation
+      tags: [ai]
+      summary: Score Chinese pronunciation from audio recording
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScorePronunciationBody"
+      responses:
+        "200":
+          description: Pronunciation score result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScorePronunciationResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /ai/analyze-text:
+    post:
+      operationId: analyzeText
+      tags: [ai]
+      summary: Analyze Chinese text input and return vocabulary list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeTextBody"
+      responses:
+        "200":
+          description: Vocabulary analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeImageResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /ai/analyze-image:
+    post:
+      operationId: analyzeImage
+      tags: [ai]
+      summary: Analyze Chinese text in image and return vocabulary list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeImageBody"
+      responses:
+        "200":
+          description: Vocabulary analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeImageResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    ScorePronunciationBody:
+      type: object
+      properties:
+        audioBase64:
+          type: string
+          description: Base64-encoded audio data
+        mimeType:
+          type: string
+          description: Audio MIME type (e.g. audio/m4a, audio/webm)
+        expectedHanzi:
+          type: string
+          description: The Chinese text the user should have said
+        expectedPinyin:
+          type: string
+          description: Pinyin of the expected text
+      required:
+        - audioBase64
+        - mimeType
+        - expectedHanzi
+        - expectedPinyin
+    ScorePronunciationResponse:
+      type: object
+      properties:
+        score:
+          type: integer
+          description: Pronunciation score 0-100
+        grade:
+          type: string
+          description: Grade letter (S/A/B/C/D)
+        transcribedText:
+          type: string
+          description: What the AI heard the user say
+        feedback:
+          type: string
+          description: Encouraging feedback in Vietnamese
+        details:
+          type: string
+          description: Detailed breakdown in Vietnamese
+      required:
+        - score
+        - grade
+        - transcribedText
+        - feedback
+        - details
+    AnalyzeTextBody:
+      type: object
+      properties:
+        text:
+          type: string
+          description: Chinese text to analyze
+      required:
+        - text
+    AnalyzeImageBody:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+          description: Base64-encoded image data (without data URI prefix)
+        mimeType:
+          type: string
+          description: Image MIME type (e.g. image/jpeg)
+      required:
+        - imageBase64
+        - mimeType
+    VocabWord:
+      type: object
+      properties:
+        hanzi:
+          type: string
+          description: Chinese character(s)
+        pinyin:
+          type: string
+          description: Romanized pronunciation
+        vietnamese:
+          type: string
+          description: Vietnamese translation
+        hskLevel:
+          type: integer
+          description: HSK level 1-9
+        partOfSpeech:
+          type: string
+          description: Part of speech in Vietnamese
+        examples:
+          type: array
+          items:
+            $ref: "#/components/schemas/VocabExample"
+          description: Two example sentences
+        strokeDescription:
+          type: string
+          description: Brief stroke order / radical breakdown description
+        radical:
+          type: string
+          description: Primary radical of the character
+        similarChars:
+          type: array
+          items:
+            $ref: "#/components/schemas/SimilarChar"
+          description: Characters with similar radicals or similar meaning
+      required:
+        - hanzi
+        - pinyin
+        - vietnamese
+        - hskLevel
+        - partOfSpeech
+        - examples
+        - strokeDescription
+        - radical
+        - similarChars
+    VocabExample:
+      type: object
+      properties:
+        chinese:
+          type: string
+        pinyin:
+          type: string
+          description: Pinyin with tone marks
+        vietnamese:
+          type: string
+      required:
+        - chinese
+        - pinyin
+        - vietnamese
+    SimilarChar:
+      type: object
+      properties:
+        hanzi:
+          type: string
+        pinyin:
+          type: string
+        vietnamese:
+          type: string
+        reason:
+          type: string
+          description: Why this is similar (same radical, similar meaning, etc.)
+      required:
+        - hanzi
+        - pinyin
+        - vietnamese
+        - reason
+    AnalyzeImageResponse:
+      type: object
+      properties:
+        rawText:
+          type: string
+          description: Raw Chinese text extracted from image
+        translation:
+          type: string
+          description: Full Vietnamese translation
+        words:
+          type: array
+          items:
+            $ref: "#/components/schemas/VocabWord"
+      required:
+        - rawText
+        - translation
+        - words
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

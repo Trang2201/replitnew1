@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "HanViet - Học từ vựng Hán Việt"
+version = "1.0.0"
+id = "artifacts/hanviet-vocab"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 25667
+
+[services.development]
+run = "pnpm --filter @workspace/hanviet-vocab run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/hanviet-vocab", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/hanviet-vocab", "run", "serve" ]
+
+[services.env]
+PORT = "25667"
+BASE_PATH = "/"

@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "HanViet",
+    "slug": "hanviet-vocab",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "hanviet-vocab",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#D93025"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "HanViet cần quyền truy cập camera để chụp ảnh chữ Hán.",
+        "NSPhotoLibraryUsageDescription": "HanViet cần quyền truy cập thư viện ảnh để chọn ảnh phân tích."
+      }
+    },
+    "android": {
+      "permissions": ["CAMERA", "READ_EXTERNAL_STORAGE"]
+    },
+    "web": {
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "origin": "https://replit.com/"
+        }
+      ],
+      "expo-font",
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "HanViet cần quyền truy cập thư viện ảnh.",
+          "cameraPermission": "HanViet cần quyền truy cập camera."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
