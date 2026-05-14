@@ -41,6 +41,7 @@ export const ChatResponse = zod.object({
  */
 export const TTSBody = zod.object({
   hanzi: zod.string().describe("Chinese text to synthesize"),
+  voice: zod.string().optional().describe("TTS voice ID (alloy, nova, shimmer, echo, onyx, fable)"),
 });
 
 export const TTSResponse = zod.object({

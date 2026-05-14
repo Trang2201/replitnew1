@@ -96,6 +96,8 @@ export interface ApiError {
 export interface TTSBody {
   /** Chinese text to synthesize */
   hanzi: string;
+  /** TTS voice ID (alloy, nova, shimmer, echo, onyx, fable) */
+  voice?: string;
 }
 
 export interface TTSResponse {

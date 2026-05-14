@@ -115,11 +115,11 @@ router.post("/ai/tts", async (req, res) => {
     return;
   }
 
-  const { hanzi } = parseResult.data;
-  req.log.info({ hanzi }, "tts requested");
+  const { hanzi, voice = "alloy" } = parseResult.data;
+  req.log.info({ hanzi, voice }, "tts requested");
 
   try {
-    const audioBuffer = await textToSpeech(hanzi, "alloy", "mp3");
+    const audioBuffer = await textToSpeech(hanzi, voice as any, "mp3");
     const audioBase64 = audioBuffer.toString("base64");
     res.json({ audioBase64, mimeType: "audio/mpeg" });
   } catch (err) {
