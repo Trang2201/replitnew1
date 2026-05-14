@@ -82,6 +82,18 @@ export default function TabLayout() {
             ),
         }}
       />
+      <Tabs.Screen
+        name="chat"
+        options={{
+          title: "Hội thoại",
+          tabBarIcon: ({ color, size }) =>
+            isIOS ? (
+              <SymbolView name="bubble.left.and.bubble.right.fill" tintColor={color} size={size} />
+            ) : (
+              <Ionicons name="chatbubbles-outline" size={size} color={color} />
+            ),
+        }}
+      />
     </Tabs>
   );
 }

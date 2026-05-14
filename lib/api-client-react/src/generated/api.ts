@@ -21,9 +21,13 @@ import type {
   AnalyzeImageResponse,
   AnalyzeTextBody,
   ApiError,
+  ChatBody,
+  ChatResponse,
   HealthStatus,
   ScorePronunciationBody,
   ScorePronunciationResponse,
+  TTSBody,
+  TTSResponse,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -110,6 +114,89 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Chat with AI roleplay partner in Chinese
+ */
+export const getChatWithAIUrl = () => {
+  return `/api/ai/chat`;
+};
+
+export const chatWithAI = async (
+  chatBody: ChatBody,
+  options?: RequestInit,
+): Promise<ChatResponse> => {
+  return customFetch<ChatResponse>(getChatWithAIUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(chatBody),
+  });
+};
+
+export const getChatWithAIMutationOptions = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof chatWithAI>>,
+    TError,
+    { data: BodyType<ChatBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof chatWithAI>>,
+  TError,
+  { data: BodyType<ChatBody> },
+  TContext
+> => {
+  const mutationKey = ["chatWithAI"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof chatWithAI>>,
+    { data: BodyType<ChatBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+    return chatWithAI(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ChatWithAIMutationResult = NonNullable<Awaited<ReturnType<typeof chatWithAI>>>;
+export type ChatWithAIMutationBody = BodyType<ChatBody>;
+export type ChatWithAIMutationError = ErrorType<ApiError>;
+
+/**
+ * @summary Chat with AI roleplay partner in Chinese
+ */
+export const useChatWithAI = <
+  TError = ErrorType<ApiError>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof chatWithAI>>,
+    TError,
+    { data: BodyType<ChatBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof chatWithAI>>,
+  TError,
+  { data: BodyType<ChatBody> },
+  TContext
+> => {
+  return useMutation(getChatWithAIMutationOptions(options));
+};
 
 /**
  * @summary Generate Chinese pronunciation audio using AI TTS

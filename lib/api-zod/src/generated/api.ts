@@ -16,6 +16,27 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * @summary Chat with AI roleplay partner in Chinese
+ */
+export const ChatMessage = zod.object({
+  role: zod.string().describe("user or assistant"),
+  content: zod.string(),
+});
+
+export const ChatBody = zod.object({
+  messages: zod.array(ChatMessage),
+  persona: zod.string().describe("Persona ID"),
+  mode: zod.string().describe("Conversation mode"),
+});
+
+export const ChatResponse = zod.object({
+  reply: zod.string().describe("AI reply in Chinese"),
+  pinyin: zod.string().describe("Pinyin of the reply"),
+  translation: zod.string().describe("Vietnamese translation"),
+  correction: zod.string().optional().describe("Optional correction of user Chinese"),
+});
+
+/**
  * @summary Generate Chinese pronunciation audio using AI TTS
  */
 export const TTSBody = zod.object({

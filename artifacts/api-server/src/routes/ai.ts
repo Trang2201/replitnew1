@@ -1,9 +1,102 @@
 import { Router } from "express";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { ensureCompatibleFormat, speechToText, textToSpeech } from "@workspace/integrations-openai-ai-server/audio";
-import { AnalyzeImageBody, AnalyzeTextBody, ScorePronunciationBody, TTSBody } from "@workspace/api-zod";
+import { AnalyzeImageBody, AnalyzeTextBody, ScorePronunciationBody, TTSBody, ChatBody } from "@workspace/api-zod";
 
 const router = Router();
+
+const PERSONAS: Record<string, { name: string; gender: string; systemDesc: string }> = {
+  friend_f: {
+    name: "Linh",
+    gender: "nữ",
+    systemDesc: "Bạn là Linh, một cô gái Trung Quốc 22 tuổi, vui vẻ, thân thiện, hay cười. Bạn nói chuyện như người bạn thân.",
+  },
+  friend_m: {
+    name: "Hào",
+    gender: "nam",
+    systemDesc: "Bạn là Hào, một chàng trai Trung Quốc 23 tuổi, hài hước, thoải mái, thích nói chuyện vui.",
+  },
+  teacher_f: {
+    name: "Cô Trần",
+    gender: "nữ",
+    systemDesc: "Bạn là cô Trần, giáo viên tiếng Trung 35 tuổi, kiên nhẫn, cẩn thận, luôn giải thích rõ ràng.",
+  },
+  teacher_m: {
+    name: "Thầy Vương",
+    gender: "nam",
+    systemDesc: "Bạn là thầy Vương, giáo viên tiếng Trung 40 tuổi, nghiêm túc, học thuật, hay dùng ví dụ thực tế.",
+  },
+  colleague_f: {
+    name: "Tiểu Lý",
+    gender: "nữ",
+    systemDesc: "Bạn là Tiểu Lý, đồng nghiệp nữ 28 tuổi trong công ty, lịch sự, chuyên nghiệp nhưng thân thiện.",
+  },
+  boss_m: {
+    name: "Giám đốc Trương",
+    gender: "nam",
+    systemDesc: "Bạn là Giám đốc Trương, sếp nam 45 tuổi, nghiêm khắc, đòi hỏi cao, nói chuyện ngắn gọn và trực tiếp.",
+  },
+};
+
+const MODES: Record<string, string> = {
+  formal: "Sử dụng tiếng Trung chuẩn mực theo giáo trình (普通话), câu đầy đủ, ngữ pháp chính xác.",
+  casual: "Sử dụng tiếng Trung đời thường, tự nhiên, có thể rút gọn câu, dùng từ thông dụng hàng ngày.",
+  slang: "Sử dụng tiếng Trung suồng sã, ngôn ngữ giới trẻ, có thể dùng từ lóng (网络用语), emoji ký tự, câu ngắn gọn.",
+};
+
+router.post("/ai/chat", async (req, res) => {
+  const parseResult = ChatBody.safeParse(req.body);
+  if (!parseResult.success) {
+    res.status(400).json({ error: "Invalid request body" });
+    return;
+  }
+
+  const { messages, persona, mode } = parseResult.data;
+  const personaInfo = PERSONAS[persona] ?? PERSONAS.friend_f;
+  const modeDesc = MODES[mode] ?? MODES.casual;
+
+  req.log.info({ persona, mode, msgCount: messages.length }, "chat requested");
+
+  const systemPrompt = `${personaInfo.systemDesc}
+
+${modeDesc}
+
+QUY TẮC QUAN TRỌNG:
+- Luôn trả lời bằng tiếng Trung (nếu người dùng viết tiếng Việt hoặc tiếng Anh, hãy trả lời tiếng Trung và nhẹ nhàng khuyến khích họ dùng tiếng Trung)
+- Trả về JSON thuần túy với cấu trúc: {"reply": "câu trả lời tiếng Trung", "pinyin": "phiên âm pinyin đầy đủ", "translation": "bản dịch tiếng Việt", "correction": "sửa lỗi nếu người dùng viết tiếng Trung sai ngữ pháp/từ vựng, để trống nếu đúng"}
+- Giữ câu trả lời vừa phải, tự nhiên, đúng với tính cách của bạn
+- Nếu người dùng viết tiếng Trung có lỗi, điền vào trường "correction" câu đúng và giải thích ngắn
+- Không dùng markdown trong JSON`;
+
+  try {
+    const completion = await openai.chat.completions.create({
+      model: "gpt-5.4",
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...messages.map((m) => ({ role: m.role as "user" | "assistant", content: m.content })),
+      ],
+      max_completion_tokens: 512,
+      response_format: { type: "json_object" },
+    });
+
+    const content = completion.choices[0]?.message?.content;
+    if (!content) {
+      res.status(500).json({ error: "AI không trả về kết quả" });
+      return;
+    }
+
+    const result = JSON.parse(content);
+    res.json({
+      reply: result.reply ?? "",
+      pinyin: result.pinyin ?? "",
+      translation: result.translation ?? "",
+      correction: result.correction ?? "",
+    });
+  } catch (err) {
+    req.log?.error({ err }, "chat failed");
+    res.status(500).json({ error: "Lỗi hội thoại AI" });
+  }
+});
 
 router.post("/ai/tts", async (req, res) => {
   const parseResult = TTSBody.safeParse(req.body);

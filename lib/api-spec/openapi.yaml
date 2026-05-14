@@ -26,6 +26,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /ai/chat:
+    post:
+      operationId: chatWithAI
+      tags: [ai]
+      summary: Chat with AI roleplay partner in Chinese
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatBody"
+      responses:
+        "200":
+          description: AI reply with translation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /ai/tts:
     post:
       operationId: textToSpeechTTS
@@ -155,6 +185,53 @@ components:
           type: string
       required:
         - status
+    ChatMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          description: "user or assistant"
+        content:
+          type: string
+      required:
+        - role
+        - content
+    ChatBody:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+        persona:
+          type: string
+          description: Persona ID (friend_f, friend_m, teacher_f, teacher_m, colleague_f, boss_m)
+        mode:
+          type: string
+          description: Conversation mode (formal, casual, slang)
+      required:
+        - messages
+        - persona
+        - mode
+    ChatResponse:
+      type: object
+      properties:
+        reply:
+          type: string
+          description: AI reply in Chinese
+        pinyin:
+          type: string
+          description: Pinyin of the reply
+        translation:
+          type: string
+          description: Vietnamese translation of the reply
+        correction:
+          type: string
+          description: Optional correction of user's Chinese (if wrong)
+      required:
+        - reply
+        - pinyin
+        - translation
     TTSBody:
       type: object
       properties:

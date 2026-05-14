@@ -92,3 +92,35 @@ export interface AnalyzeImageResponse {
 export interface ApiError {
   error: string;
 }
+
+export interface TTSBody {
+  /** Chinese text to synthesize */
+  hanzi: string;
+}
+
+export interface TTSResponse {
+  /** Base64-encoded MP3 audio */
+  audioBase64: string;
+}
+
+export interface ChatMessage {
+  role: string;
+  content: string;
+}
+
+export interface ChatBody {
+  messages: ChatMessage[];
+  persona: string;
+  mode: string;
+}
+
+export interface ChatResponse {
+  /** AI reply in Chinese */
+  reply: string;
+  /** Pinyin of the reply */
+  pinyin: string;
+  /** Vietnamese translation */
+  translation: string;
+  /** Optional correction of user's Chinese */
+  correction?: string;
+}
