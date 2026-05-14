@@ -19,7 +19,7 @@ import Animated, { FadeInDown, FadeInRight, FadeInLeft } from "react-native-rean
 import { useChatWithAI, useTextToSpeechTTS } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
 
-type PersonaId = "friend_f" | "friend_m" | "teacher_f" | "teacher_m" | "colleague_f" | "boss_m";
+type PersonaId = "friend_f" | "friend_m" | "teacher_f" | "teacher_m" | "colleague_f" | "boss_m" | "girlfriend" | "boyfriend";
 type ModeId = "formal" | "casual" | "slang";
 
 interface Persona {
@@ -44,6 +44,8 @@ const PERSONAS: Persona[] = [
   { id: "teacher_m", emoji: "👨‍🏫", name: "Thầy Vương", title: "Giáo viên nam", desc: "Nghiêm túc, học thuật" },
   { id: "colleague_f", emoji: "👩‍💼", name: "Tiểu Lý", title: "Đồng nghiệp nữ", desc: "Lịch sự, chuyên nghiệp" },
   { id: "boss_m", emoji: "👨‍💼", name: "Giám đốc Trương", title: "Sếp nam", desc: "Nghiêm khắc, đòi hỏi" },
+  { id: "girlfriend", emoji: "👩‍❤️‍👨", name: "Tiểu Yến", title: "Bạn gái", desc: "Ngọt ngào, hay nũng nịu" },
+  { id: "boyfriend", emoji: "👫", name: "Tiểu Long", title: "Bạn trai", desc: "Lãng mạn, hay trêu đùa" },
 ];
 
 const MODES: Mode[] = [
